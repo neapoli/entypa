@@ -26,6 +26,13 @@ const ENTYPA_MENU_LINK_URIS = [
  * Implements hook_install().
  */
 function entypa_install() {
+  // Prima config/optional: tipo di contenuto modulistica_online e campi, da
+  // cui dipendono viste e display di config/update. Con Drupal 11 core la
+  // installa solo dopo hook_install(), e senza di essa config/update verrebbe
+  // saltata in silenzio. Ciò che è già presente (Drupal 10) non si tocca.
+  $optional = DRUPAL_ROOT . '/' . \Drupal::service('extension.list.module')->getPath('entypa') . '/config/optional';
+  \Drupal::service('config.installer')->installOptionalConfig(new \Drupal\Core\Config\FileStorage($optional));
+
   entypa_importa_config_update('entypa');
   _entypa_delete_manual_menu_links();
 }
