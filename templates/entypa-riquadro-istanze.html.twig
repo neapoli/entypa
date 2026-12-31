@@ -1,0 +1,42 @@
+{#
+/**
+ * @file
+ * Un riquadro delle istanze sulla Scrivania.
+ *
+ * Variabili:
+ * - voci: ognuna con titolo, nota e, se serve, stato (chiave, etichetta).
+ * - totale: quante sono in tutto, se il riquadro lo mostra.
+ * - eccedenti: quante restano fuori dal riquadro.
+ * - tutte, testo_tutte: l'elenco completo.
+ * - vuoto: la frase da mostrare quando non ci sono istanze.
+ * - nuova, testo_nuova: dove presentarne una, quando non ce ne sono.
+ */
+#}
+<div class="entypa-riquadro">
+  {% if totale %}
+    <p class="entypa-riquadro__totale">{{ 'In istruttoria: @n'|t({'@n': totale}) }}</p>
+  {% endif %}
+  {% if voci is empty %}
+    <p class="entypa-riquadro__vuoto">{{ vuoto }}</p>
+    {% if nuova %}<p class="entypa-riquadro__nuova"><a href="{{ nuova }}">{{ testo_nuova }}</a></p>{% endif %}
+  {% endif %}
+  <ul class="entypa-riquadro__elenco">
+    {% for voce in voci %}
+      <li class="entypa-riquadro__voce">
+        <div class="entypa-riquadro__testo">
+          <span class="entypa-riquadro__titolo">{{ voce.titolo }}</span>
+          <span class="entypa-riquadro__nota">{{ voce.nota }}</span>
+        </div>
+        {% if voce.stato %}
+          <span class="entypa-stato entypa-stato--{{ voce.stato.chiave|clean_class }}">{{ voce.stato.etichetta }}</span>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+  {% if eccedenti or tutte %}
+    <p class="entypa-riquadro__piede">
+      {% if eccedenti %}<span>{{ 'E altre @n.'|t({'@n': eccedenti}) }}</span>{% endif %}
+      {% if tutte %}<a href="{{ tutte }}">{{ testo_tutte }}</a>{% endif %}
+    </p>
+  {% endif %}
+</div>

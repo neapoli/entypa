@@ -18,3 +18,9 @@ annullamento:
     theme:
       css/entypa-annullamento.css: {}
 
+
+scrivania:
+  version: 1.x
+  css:
+    component:
+      css/scrivania.css: {}

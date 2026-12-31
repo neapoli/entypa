@@ -263,3 +263,14 @@ function entypa_update_10005() {
     ? t('Referenti di plesso portati da Praxis a Entýpa: @n sedi.', ['@n' => count($da_praxis)])
     : t("Aggiunti i referenti di plesso alle impostazioni di Entýpa; in Praxis non ce n'erano da copiare.");
 }
+
+/**
+ * Riquadro «Le mie istanze» sulla Scrivania, dove Grapheîon è installato.
+ */
+function entypa_update_10006() {
+  if (!\Drupal::hasService('grapheion.scrivania')) {
+    return t('Grapheîon non è installato: niente da fare.');
+  }
+  \Drupal::service('grapheion.scrivania')->aggiungiMancanti();
+  return t('Riquadri di Entýpa aggiunti alla Scrivania.');
+}

@@ -1,10 +1,12 @@
 <?php
 
 use Drupal\Core\Config\FileStorage;
-use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\Display\EntityViewDisplayInterface;
+use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Render\Element;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\Url;
 use Drupal\webform\WebformSubmissionInterface;
 
 /**
@@ -751,6 +753,75 @@ function entypa_esito_istanza(array $stati, $evaso_data) {
 }
 
 /**
+ * A che punto è un'istanza, detto a chi l'ha presentata.
+ *
+ * Sta qui, e non nel campo della vista, perché le domande sono due — la
+ * colonna «Stato» delle istanze inviate e il riquadro della Scrivania — e la
+ * risposta deve restare una: il dipendente non può leggere «in verifica» da
+ * una parte e «protocollata» dall'altra. L'ordine conta: vale lo stadio più
+ * avanzato raggiunto.
+ *
+ * @param int $richiesta
+ *   Il valore dell'elemento «richiesta_annullamento» dell'invio: 1 richiesta
+ *   dal dipendente, 2 annullata.
+ * @param array|null $riga
+ *   La riga di istruttoria (colonne di entypa_praxis), se c'è.
+ * @param bool|null $con_istruttoria
+ *   Se il sito segue l'istruttoria; NULL per dedurlo da Entýpa — Praxis.
+ *
+ * @return array
+ *   'chiave' (per la classe entypa-stato--chiave) ed 'etichetta', da tradurre.
+ */
+function entypa_stato_istanza($richiesta, ?array $riga, $con_istruttoria = NULL) {
+  $richiesta = (int) $richiesta;
+  $riga = $riga ?? [];
+  $con_istruttoria = $con_istruttoria ?? \Drupal::moduleHandler()->moduleExists('entypa_praxis');
+
+  if ($richiesta === 2) {
+    return ['chiave' => 'annullata', 'etichetta' => 'annullata'];
+  }
+
+  if (!$con_istruttoria) {
+    // Senza istruttoria l'unico avanzamento che il sito conosce è la
+    // richiesta di annullamento: la decisione avviene fuori dal sito.
+    return $richiesta === 1
+      ? ['chiave' => 'richiesto', 'etichetta' => 'annullamento richiesto']
+      : ['chiave' => 'inviata', 'etichetta' => 'inviata'];
+  }
+
+  if (isset($riga['annullato_data'])) {
+    return ['chiave' => 'annullata', 'etichetta' => 'annullata'];
+  }
+
+  // A iter concluso si dice com'è andata, non che è «evasa»: per chi ha
+  // presentato la domanda quella parola non significa niente, e accanto a
+  // un'email di diniego lascia credere il contrario.
+  $esito = entypa_esito_istanza([
+    $riga['visto_stato'] ?? 0,
+    $riga['visto_dsga_stato'] ?? 0,
+    $riga['concedibile_stato'] ?? 0,
+  ], $riga['evaso_data'] ?? NULL);
+
+  if ($esito) {
+    return ['chiave' => $esito['chiave'], 'etichetta' => $esito['etichetta']];
+  }
+
+  // Un visto già espresso, in qualunque punto dell'iter, significa che la
+  // pratica è in esame.
+  foreach (['concedibile_stato', 'visto_referente_stato', 'visto_dsga_stato', 'visto_stato'] as $colonna) {
+    if ((int) ($riga[$colonna] ?? 0) > 0) {
+      return ['chiave' => 'verifica', 'etichetta' => 'in verifica'];
+    }
+  }
+
+  if ((int) ($riga['protocollo_stato'] ?? 0) === 1) {
+    return ['chiave' => 'protocollata', 'etichetta' => 'protocollata'];
+  }
+
+  return ['chiave' => 'inviata', 'etichetta' => 'inviata'];
+}
+
+/**
  * Legge la riga di istruttoria di un'istanza, se il modulo c'è.
  *
  * @param int $sid
@@ -1114,5 +1185,120 @@ function entypa_province() {
     'VV' => 'Vibo Valentia',
     'VI' => 'Vicenza',
     'VT' => 'Viterbo',
+  ];
+}
+
+/**
+ * Implements hook_theme().
+ */
+function entypa_theme() {
+  return [
+    'entypa_riquadro_istanze' => [
+      'variables' => [
+        'vuoto' => '',
+        'nuova' => NULL,
+        'testo_nuova' => '',
+        'voci' => [],
+        'totale' => 0,
+        'eccedenti' => 0,
+        'tutte' => NULL,
+        'testo_tutte' => '',
+      ],
+    ],
+  ];
+}
+
+/**
+ * Implements hook_grapheion_riquadri().
+ */
+function entypa_grapheion_riquadri() {
+  return [
+    // Un riquadro largo, con una riga sua, come nella bozza della Scrivania:
+    // al suo fianco sta «La mia graduatoria».
+    'entypa_mie_istanze' => [
+      'sezione' => 'per_me',
+      'peso' => 40,
+      'larghezza' => 'ampia',
+      'configurazione' => ['label' => 'Le mie istanze'],
+    ],
+  ];
+}
+
+/**
+ * Gli invii dell'utente dalle pagine di Modulistica OnLine.
+ *
+ * Sono le istanze dell'elenco «Le mie istanze»: lo stesso insieme serve al
+ * riquadro e al numero della Scrivania.
+ *
+ * @param int $uid
+ *   L'utente.
+ * @param int|null $limite
+ *   Quanti invii restituire, i più recenti per primi; NULL per tutti.
+ *
+ * @return array
+ *   'totale' e 'sids'.
+ */
+function entypa_invii_utente($uid, $limite = NULL) {
+  $pagine = \Drupal::entityQuery('node')
+    ->accessCheck(FALSE)
+    ->condition('type', 'modulistica_online')
+    ->execute();
+  if (!$uid || !$pagine) {
+    return ['totale' => 0, 'sids' => []];
+  }
+
+  $base = \Drupal::entityQuery('webform_submission')
+    ->accessCheck(FALSE)
+    ->condition('uid', (int) $uid)
+    ->condition('entity_type', 'node')
+    ->condition('entity_id', array_values($pagine), 'IN')
+    ->condition('in_draft', 0);
+
+  $totale = (int) (clone $base)->count()->execute();
+  $base->sort('created', 'DESC');
+  if ($limite !== NULL) {
+    $base->range(0, (int) $limite);
+  }
+
+  return ['totale' => $totale, 'sids' => $totale ? array_values($base->execute()) : []];
+}
+
+/**
+ * Implements hook_grapheion_sintesi().
+ *
+ * Quante delle proprie istanze aspettano ancora una decisione.
+ */
+function entypa_grapheion_sintesi(AccountInterface $account) {
+  // Le istanze dell'ultimo anno bastano: una pratica più vecchia ancora in
+  // attesa è un caso da segreteria, non un numero da Scrivania.
+  $invii = entypa_invii_utente($account->id(), 100);
+
+  $in_attesa = 0;
+  $accolte = 0;
+  $da = \Drupal::time()->getRequestTime() - 30 * 86400;
+  $storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+  foreach ($storage->loadMultiple($invii['sids']) as $invio) {
+    $riga = entypa_riga_istruttoria($invio->id());
+    $stato = entypa_stato_istanza((int) $invio->getElementData('richiesta_annullamento'), $riga);
+    if (in_array($stato['chiave'], ['inviata', 'protocollata', 'verifica', 'richiesto'], TRUE)) {
+      $in_attesa++;
+    }
+    elseif ($stato['chiave'] === 'accolta' && (int) ($riga['evaso_data'] ?? 0) >= $da) {
+      $accolte++;
+    }
+  }
+
+  return [
+    'entypa_in_attesa' => [
+      'titolo' => t('Mie istanze in attesa'),
+      'valore' => $in_attesa,
+      'nota' => match (TRUE) {
+        $accolte > 0 => \Drupal::translation()->formatPlural($accolte, '1 accolta negli ultimi 30 giorni', '@count accolte negli ultimi 30 giorni'),
+        $in_attesa > 0 => \Drupal::translation()->formatPlural($invii['totale'], 'su 1 presentata', 'su @count presentate'),
+        default => t('nessuna in attesa'),
+      },
+      'url' => Url::fromRoute('view.modulistica_online_istanze_inviate.page_1'),
+      'peso' => 20,
+    ],
   ];
 }

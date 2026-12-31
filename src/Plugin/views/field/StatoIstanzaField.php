@@ -62,7 +62,7 @@ class StatoIstanzaField extends FieldPluginBase {
   /**
    * Determina lo stato dell'istanza.
    *
-   * L'ordine conta: si sceglie lo stadio più avanzato raggiunto.
+   * La regola sta in entypa_stato_istanza(), condivisa con la Scrivania.
    *
    * @param \Drupal\views\ResultRow $values
    *   La riga di risultato.
@@ -71,50 +71,18 @@ class StatoIstanzaField extends FieldPluginBase {
    *   Etichetta e classe.
    */
   protected function stato(ResultRow $values) {
-    $richiesta = (int) $this->valoreEntypa($values, 'richiesta_annullamento', 0);
-
-    if ($richiesta === 2) {
-      return ['annullata', 'entypa-stato--annullata'];
+    $riga = [];
+    foreach (self::COLONNE as $colonna) {
+      $riga[$colonna] = $this->valoreEntypa($values, 'praxis_' . $colonna);
     }
 
-    if (!$this->conIstruttoria()) {
-      // Senza istruttoria l'unico avanzamento che il sito conosce è la
-      // richiesta di annullamento: la decisione avviene fuori dal sito.
-      return $richiesta === 1
-        ? ['annullamento richiesto', 'entypa-stato--richiesto']
-        : ['inviata', 'entypa-stato--inviata'];
-    }
+    $stato = entypa_stato_istanza(
+      (int) $this->valoreEntypa($values, 'richiesta_annullamento', 0),
+      $riga,
+      $this->conIstruttoria()
+    );
 
-    if (!is_null($this->valoreEntypa($values, 'praxis_annullato_data'))) {
-      return ['annullata', 'entypa-stato--annullata'];
-    }
-
-    // A iter concluso si dice com'è andata, non che è «evasa»: per chi ha
-    // presentato la domanda quella parola non significa niente, e accanto a
-    // un'email di diniego lascia credere il contrario.
-    $esito = entypa_esito_istanza([
-      $this->valoreEntypa($values, 'praxis_visto_stato', 0),
-      $this->valoreEntypa($values, 'praxis_visto_dsga_stato', 0),
-      $this->valoreEntypa($values, 'praxis_concedibile_stato', 0),
-    ], $this->valoreEntypa($values, 'praxis_evaso_data'));
-
-    if ($esito) {
-      return [$esito['etichetta'], 'entypa-stato--' . $esito['chiave']];
-    }
-
-    // Un visto già espresso, in qualunque punto dell'iter, significa che la
-    // pratica è in esame.
-    foreach (['concedibile_stato', 'visto_referente_stato', 'visto_dsga_stato', 'visto_stato'] as $colonna) {
-      if ((int) $this->valoreEntypa($values, 'praxis_' . $colonna, 0) > 0) {
-        return ['in verifica', 'entypa-stato--verifica'];
-      }
-    }
-
-    if ((int) $this->valoreEntypa($values, 'praxis_protocollo_stato', 0) === 1) {
-      return ['protocollata', 'entypa-stato--protocollata'];
-    }
-
-    return ['inviata', 'entypa-stato--inviata'];
+    return [$stato['etichetta'], 'entypa-stato--' . $stato['chiave']];
   }
 
 }

@@ -515,3 +515,14 @@ function entypa_praxis_update_10009() {
 
   return t('Tolti dalle impostazioni di Praxis i referenti di plesso, ora in Entýpa.');
 }
+
+/**
+ * Riquadro «Istanze da esaminare» sulla Scrivania, dove Grapheîon c'è.
+ */
+function entypa_praxis_update_10010() {
+  if (!\Drupal::hasService('grapheion.scrivania')) {
+    return t('Grapheîon non è installato: niente da fare.');
+  }
+  \Drupal::service('grapheion.scrivania')->aggiungiMancanti();
+  return t('Riquadro «Istanze da esaminare» aggiunto alla Scrivania.');
+}

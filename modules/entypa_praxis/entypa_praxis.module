@@ -7,9 +7,12 @@
 
 use Drupal\Core\Entity\Display\EntityFormDisplayInterface;
 use Drupal\Core\Entity\EntityInterface;
-use Drupal\field\Entity\FieldConfig;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\Url;
+use Drupal\entypa_praxis\Plugin\Block\IstanzeDaEsaminare;
+use Drupal\field\Entity\FieldConfig;
 use Drupal\node\NodeInterface;
 use Drupal\webform\WebformSubmissionInterface;
 
@@ -323,4 +326,65 @@ function template_preprocess_entypa_praxis_views(array &$variables) {
       }
     }
   }
+}
+
+/**
+ * Implements hook_grapheion_riquadri().
+ */
+function entypa_praxis_grapheion_riquadri() {
+  return [
+    'entypa_praxis_da_esaminare' => [
+      'sezione' => 'gestione',
+      'peso' => 20,
+      'configurazione' => ['label' => 'Istanze da esaminare'],
+    ],
+  ];
+}
+
+/**
+ * Implements hook_grapheion_sintesi().
+ *
+ * Per chi gestisce le istanze: quante sono in istruttoria.
+ */
+function entypa_praxis_grapheion_sintesi(AccountInterface $account) {
+  $gestione = Url::fromRoute(IstanzeDaEsaminare::GESTIONE);
+  if (!$gestione->access($account)) {
+    return [];
+  }
+
+  $query = \Drupal::database()->select('entypa_praxis', 'x');
+  $query->join('webform_submission', 'w', 'w.sid = x.submission_id');
+  $query->isNull('x.evaso_data');
+  $query->isNull('x.annullato_data');
+  $query->condition('w.in_draft', 0);
+  $query->addExpression('COUNT(*)', 'totale');
+  $query->addExpression('SUM(CASE WHEN x.richiesta_annullamento = 1 THEN 1 ELSE 0 END)', 'annullamenti');
+  $query->addExpression('SUM(CASE WHEN w.created >= :oggi THEN 1 ELSE 0 END)', 'oggi', [
+    ':oggi' => strtotime('today', \Drupal::time()->getRequestTime()),
+  ]);
+  $conti = $query->execute()->fetchAssoc();
+
+  $totale = (int) ($conti['totale'] ?? 0);
+
+  $annullamenti = (int) ($conti['annullamenti'] ?? 0);
+  $oggi = (int) ($conti['oggi'] ?? 0);
+  $traduzione = \Drupal::translation();
+
+  return [
+    'entypa_praxis_da_esaminare' => [
+      'titolo' => t('Istanze da esaminare'),
+      'valore' => $totale,
+      'nota' => $annullamenti
+        ? $traduzione->formatPlural($annullamenti, '1 con annullamento richiesto', '@count con annullamento richiesto')
+        : match (TRUE) {
+          $totale === 0 => t('nessuna in istruttoria'),
+          $oggi > 0 => $traduzione->formatPlural($oggi, '1 arrivata oggi', '@count arrivate oggi'),
+          default => t('nessuna arrivata oggi'),
+        },
+      'attenzione' => $annullamenti > 0,
+      'gestione' => TRUE,
+      'url' => $gestione,
+      'peso' => 20,
+    ],
+  ];
 }

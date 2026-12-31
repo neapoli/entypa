@@ -1,0 +1,98 @@
+/**
+ * I riquadri delle istanze sulla Scrivania.
+ */
+.entypa-riquadro__totale {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+}
+
+.entypa-riquadro__elenco {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entypa-riquadro__voce {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.75rem 0;
+  border-block-end: 1px solid var(--admin-color-border, #dfe3ea);
+}
+
+.entypa-riquadro__testo {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.entypa-riquadro__titolo {
+  font-weight: 600;
+}
+
+.entypa-riquadro__nota {
+  font-size: 0.875rem;
+  color: var(--admin-color-text-soft, #545560);
+}
+
+.entypa-riquadro__piede {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 0.75rem 0 0;
+}
+
+.entypa-riquadro__piede a {
+  font-weight: 600;
+}
+
+/* Sulla Scrivania lo stato è un'etichetta, come nella bozza: il colore del
+   testo resta quello dell'elenco delle istanze, lo sfondo lo accompagna. */
+.entypa-riquadro .entypa-stato {
+  padding: 0.1875rem 0.625rem;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #2b3a4f;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.entypa-riquadro .entypa-stato--accolta {
+  background: #e3f4e8;
+  color: #16642a;
+}
+
+.entypa-riquadro .entypa-stato--respinta {
+  background: #fdecee;
+  color: #b02a37;
+}
+
+.entypa-riquadro .entypa-stato--sospesa,
+.entypa-riquadro .entypa-stato--richiesto,
+.entypa-riquadro .entypa-stato--verifica {
+  background: #fff1e0;
+  color: #8a3a00;
+}
+
+.entypa-riquadro .entypa-stato--annullata {
+  color: #595959;
+}
+
+/* Nel riquadro largo ogni istanza sta su una riga: titolo · data a sinistra,
+   stato a destra. Su uno schermo stretto la data torna sotto il titolo. */
+.grapheion-riquadro--ampio .entypa-riquadro__testo {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.5rem;
+}
+
+.grapheion-riquadro--ampio .entypa-riquadro__nota::before {
+  content: "· ";
+}
