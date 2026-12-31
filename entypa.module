@@ -1195,6 +1195,8 @@ function entypa_theme() {
   return [
     'entypa_riquadro_istanze' => [
       'variables' => [
+        'contatori' => NULL,
+        'titolo_elenco' => '',
         'vuoto' => '',
         'nuova' => NULL,
         'testo_nuova' => '',
@@ -1219,7 +1221,7 @@ function entypa_grapheion_riquadri() {
       'sezione' => 'per_me',
       'peso' => 40,
       'larghezza' => 'ampia',
-      'configurazione' => ['label' => 'Le mie istanze'],
+      'configurazione' => ['label' => 'Ferie e permessi'],
     ],
   ];
 }

@@ -4,6 +4,9 @@
  * Un riquadro delle istanze sulla Scrivania.
  *
  * Variabili:
+ * - contatori: NULL se il riquadro non li mostra; altrimenti ferie e permessi
+ *   (nome, testo, percentuale), vuoto se nessun modulo li calcola.
+ * - titolo_elenco: il titolo dell'elenco, sotto i contatori.
  * - voci: ognuna con titolo, nota e, se serve, stato (chiave, etichetta).
  * - totale: quante sono in tutto, se il riquadro lo mostra.
  * - eccedenti: quante restano fuori dal riquadro.
@@ -13,6 +16,29 @@
  */
 #}
 <div class="entypa-riquadro">
+  {% if contatori is not null %}
+    <div class="entypa-contatori">
+      {% if contatori is empty %}
+        <p class="entypa-contatori__non-attivo">{{ 'Conteggio di ferie e permessi: servizio non attivo'|t }}</p>
+      {% else %}
+        <p class="entypa-contatori__legenda">{{ 'usati / spettanti'|t }}</p>
+        {% for contatore in contatori %}
+          <div class="entypa-contatore">
+            <div class="entypa-contatore__riga">
+              <span class="entypa-contatore__nome">{{ contatore.nome }}</span>
+              <span class="entypa-contatore__testo">{{ contatore.testo }}</span>
+            </div>
+            <div class="entypa-contatore__barra" role="img" aria-label="{{ contatore.nome }}: {{ contatore.testo }}">
+              <div class="entypa-contatore__riempimento" style="width: {{ contatore.percentuale }}%"></div>
+            </div>
+          </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+  {% endif %}
+  {% if titolo_elenco %}
+    <h3 class="entypa-riquadro__titolo-elenco">{{ titolo_elenco }}</h3>
+  {% endif %}
   {% if totale %}
     <p class="entypa-riquadro__totale">{{ 'In istruttoria: @n'|t({'@n': totale}) }}</p>
   {% endif %}

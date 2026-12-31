@@ -5,6 +5,7 @@ namespace Drupal\entypa\Plugin\Block;
 use Drupal\Core\Block\BlockBase;
 use Drupal\Core\Datetime\DateFormatterInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Session\AccountInterface;
@@ -12,7 +13,12 @@ use Drupal\Core\Url;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * Le ultime istanze presentate dall'utente, con il loro stato.
+ * Ferie e permessi: i giorni usati e spettanti e le ultime istanze.
+ *
+ * Come nella bozza della Scrivania. I contatori li dà un modulo che
+ * implementa hook_entypa_ferie_permessi(); finché non ce n'è uno, al loro
+ * posto c'è «Servizio non attivo». Sotto, le ultime istanze presentate
+ * dall'utente, con il loro stato.
  *
  * Lo stato è quello della colonna «Stato» delle istanze inviate, calcolato
  * dalla stessa funzione: sulla Scrivania e nell'elenco si legge la stessa
@@ -34,6 +40,7 @@ class MieIstanze extends BlockBase implements ContainerFactoryPluginInterface {
     protected EntityTypeManagerInterface $entityTypeManager,
     protected AccountInterface $utente,
     protected DateFormatterInterface $dateFormatter,
+    protected ModuleHandlerInterface $moduleHandler,
   ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
   }
@@ -49,6 +56,7 @@ class MieIstanze extends BlockBase implements ContainerFactoryPluginInterface {
       $container->get('entity_type.manager'),
       $container->get('current_user'),
       $container->get('date.formatter'),
+      $container->get('module_handler'),
     );
   }
 
@@ -114,8 +122,26 @@ class MieIstanze extends BlockBase implements ContainerFactoryPluginInterface {
 
     $modulistica = Url::fromUserInput('/admin/modulistica-online');
 
+    // Giorni e ore usati e spettanti, da chi li calcola.
+    $contatori = [];
+    foreach ($this->moduleHandler->invokeAll('entypa_ferie_permessi', [$this->utente]) as $voce) {
+      $spettanti = (float) ($voce['spettanti'] ?? 0);
+      $usati = (float) ($voce['usati'] ?? 0);
+      $contatori[] = [
+        'nome' => $voce['nome'] ?? '',
+        'testo' => $this->t('@usati di @spettanti @unita', [
+          '@usati' => $voce['usati'] ?? 0,
+          '@spettanti' => $voce['spettanti'] ?? 0,
+          '@unita' => $voce['unita'] ?? $this->t('giorni'),
+        ]),
+        'percentuale' => $spettanti > 0 ? (int) round(min(1, $usati / $spettanti) * 100) : 0,
+      ];
+    }
+
     return [
       '#theme' => 'entypa_riquadro_istanze',
+      '#contatori' => $contatori,
+      '#titolo_elenco' => $this->t('Le mie istanze'),
       '#voci' => $voci,
       '#eccedenti' => max(0, $totale - count($voci)),
       '#tutte' => $tutte->access($this->utente) ? $tutte : NULL,
