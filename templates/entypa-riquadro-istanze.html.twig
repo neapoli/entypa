@@ -4,6 +4,7 @@
  * Un riquadro delle istanze sulla Scrivania.
  *
  * Variabili:
+ * - titolo: se c'è, il riquadro stampa da sé il titolo, con accanto il totale.
  * - contatori: NULL se il riquadro non li mostra; altrimenti ferie e permessi
  *   (nome, testo, percentuale), vuoto se nessun modulo li calcola.
  * - titolo_elenco: il titolo dell'elenco, sotto i contatori.
@@ -39,7 +40,12 @@
   {% if titolo_elenco %}
     <h3 class="entypa-riquadro__titolo-elenco">{{ titolo_elenco }}</h3>
   {% endif %}
-  {% if totale %}
+  {% if titolo %}
+    <div class="entypa-riquadro__intestazione">
+      <h2 class="entypa-riquadro__titolo-riquadro">{{ titolo }}</h2>
+      <span class="entypa-riquadro__conteggio{{ totale ? '' : ' entypa-riquadro__conteggio--zero' }}" aria-label="{{ 'In istruttoria: @n'|t({'@n': totale}) }}">{{ totale }}</span>
+    </div>
+  {% elseif totale %}
     <p class="entypa-riquadro__totale">{{ 'In istruttoria: @n'|t({'@n': totale}) }}</p>
   {% endif %}
   {% if voci is empty %}

@@ -158,3 +158,37 @@
   font-size: 1.125rem;
   font-weight: 700;
 }
+
+/* Istanze da esaminare, come nella bozza: il numero accanto al titolo. */
+.entypa-riquadro__intestazione {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-end: 0.75rem;
+}
+
+.dashboard .layout .block .entypa-riquadro__titolo-riquadro {
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: var(--admin-color-text, #1a2433);
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.entypa-riquadro__conteggio {
+  min-width: 2rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  background: #fff1e0;
+  color: #8a3a00;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.entypa-riquadro__conteggio--zero {
+  background: #f1f4f8;
+  color: #8a96a8;
+}

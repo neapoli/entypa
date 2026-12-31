@@ -141,6 +141,7 @@ class IstanzeDaEsaminare extends BlockBase implements ContainerFactoryPluginInte
 
     return [
       '#theme' => 'entypa_riquadro_istanze',
+      '#titolo' => $this->configuration['label'] ?: $this->t('Istanze da esaminare'),
       '#voci' => $voci,
       '#totale' => $totale,
       '#eccedenti' => max(0, $totale - count($voci)),

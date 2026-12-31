@@ -336,7 +336,8 @@ function entypa_praxis_grapheion_riquadri() {
     'entypa_praxis_da_esaminare' => [
       'sezione' => 'gestione',
       'peso' => 20,
-      'configurazione' => ['label' => 'Istanze da esaminare'],
+      // Il titolo lo stampa il riquadro, con accanto il numero.
+      'configurazione' => ['label' => 'Istanze da esaminare', 'label_display' => '0'],
     ],
   ];
 }

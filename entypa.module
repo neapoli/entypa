@@ -1195,6 +1195,7 @@ function entypa_theme() {
   return [
     'entypa_riquadro_istanze' => [
       'variables' => [
+        'titolo' => '',
         'contatori' => NULL,
         'titolo_elenco' => '',
         'vuoto' => '',
