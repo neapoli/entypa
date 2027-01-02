@@ -14,15 +14,29 @@
  * - tutte, testo_tutte: l'elenco completo.
  * - vuoto: la frase da mostrare quando non ci sono istanze.
  * - nuova, testo_nuova: dove presentarne una, quando non ce ne sono.
+ * - nuova_in_piede: se vero, quel collegamento sta in fondo, sulla stessa
+ *   riga di «tutte», e resta anche quando le istanze ci sono.
  */
 #}
 <div class="entypa-riquadro">
+  {% if titolo and contatori is not null %}
+    {# Ferie e permessi: accanto al titolo, come nella bozza, la legenda dei
+       contatori. #}
+    <div class="entypa-riquadro__intestazione">
+      <h2 class="entypa-riquadro__titolo-riquadro">{{ titolo }}</h2>
+      {% if contatori is not empty %}
+        <span class="entypa-contatori__legenda">{{ 'usati / spettanti'|t }}</span>
+      {% endif %}
+    </div>
+  {% endif %}
   {% if contatori is not null %}
     <div class="entypa-contatori">
       {% if contatori is empty %}
         <p class="entypa-contatori__non-attivo">{{ 'Conteggio di ferie e permessi: servizio non attivo'|t }}</p>
       {% else %}
-        <p class="entypa-contatori__legenda">{{ 'usati / spettanti'|t }}</p>
+        {% if not titolo %}
+          <p class="entypa-contatori__legenda">{{ 'usati / spettanti'|t }}</p>
+        {% endif %}
         {% for contatore in contatori %}
           <div class="entypa-contatore">
             <div class="entypa-contatore__riga">
@@ -40,7 +54,7 @@
   {% if titolo_elenco %}
     <h3 class="entypa-riquadro__titolo-elenco">{{ titolo_elenco }}</h3>
   {% endif %}
-  {% if titolo %}
+  {% if titolo and contatori is null %}
     <div class="entypa-riquadro__intestazione">
       <h2 class="entypa-riquadro__titolo-riquadro">{{ titolo }}</h2>
       <span class="entypa-riquadro__conteggio{{ totale ? '' : ' entypa-riquadro__conteggio--zero' }}" aria-label="{{ 'In istruttoria: @n'|t({'@n': totale}) }}">{{ totale }}</span>
@@ -50,7 +64,7 @@
   {% endif %}
   {% if voci is empty %}
     <p class="entypa-riquadro__vuoto">{{ vuoto }}</p>
-    {% if nuova %}<p class="entypa-riquadro__nuova"><a href="{{ nuova }}">{{ testo_nuova }}</a></p>{% endif %}
+    {% if nuova and not nuova_in_piede %}<p class="entypa-riquadro__nuova"><a href="{{ nuova }}">{{ testo_nuova }}</a></p>{% endif %}
   {% endif %}
   <ul class="entypa-riquadro__elenco">
     {% for voce in voci %}
@@ -65,9 +79,10 @@
       </li>
     {% endfor %}
   </ul>
-  {% if eccedenti or tutte %}
-    <p class="entypa-riquadro__piede">
+  {% if eccedenti or tutte or (nuova and nuova_in_piede) %}
+    <p class="entypa-riquadro__piede{{ nuova_in_piede ? ' entypa-riquadro__piede--in-linea' }}">
       {% if eccedenti %}<span>{{ 'E altre @n.'|t({'@n': eccedenti}) }}</span>{% endif %}
+      {% if nuova and nuova_in_piede %}<a href="{{ nuova }}">{{ testo_nuova }}</a>{% endif %}
       {% if tutte %}<a href="{{ tutte }}">{{ testo_tutte }}</a>{% endif %}
     </p>
   {% endif %}

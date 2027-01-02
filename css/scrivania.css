@@ -51,6 +51,12 @@
   font-weight: 600;
 }
 
+/* La modulistica e l'elenco delle istanze, uno accanto all'altro. */
+.entypa-riquadro__piede--in-linea {
+  justify-content: flex-start;
+  column-gap: 1.5rem;
+}
+
 /* Sulla Scrivania lo stato è un'etichetta, come nella bozza: il colore del
    testo resta quello dell'elenco delle istanze, lo sfondo lo accompagna. */
 .entypa-riquadro .entypa-stato {

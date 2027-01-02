@@ -140,6 +140,11 @@ class MieIstanze extends BlockBase implements ContainerFactoryPluginInterface {
 
     return [
       '#theme' => 'entypa_riquadro_istanze',
+      // Con il titolo del blocco nascosto, il riquadro lo stampa da sé con
+      // l'anno scolastico e la legenda accanto, come nella bozza.
+      '#titolo' => ($this->configuration['label_display'] ?? '') === '0'
+        ? $this->t('@titolo @anno', ['@titolo' => $this->configuration['label'], '@anno' => $this->annoScolastico()])
+        : '',
       '#contatori' => $contatori,
       '#titolo_elenco' => $this->t('Le mie istanze'),
       '#voci' => $voci,
@@ -148,11 +153,26 @@ class MieIstanze extends BlockBase implements ContainerFactoryPluginInterface {
       '#testo_tutte' => $this->t('Tutte le mie istanze'),
       // Senza istanze il riquadro resta, e porta alla modulistica.
       '#vuoto' => $this->t('Non hai ancora inviato istanze.'),
-      '#nuova' => $totale === 0 && $modulistica->access($this->utente) ? $modulistica : NULL,
+      '#nuova' => $modulistica->access($this->utente) ? $modulistica : NULL,
+      // La modulistica sta in fondo, accanto a «Tutte le mie istanze».
+      '#nuova_in_piede' => TRUE,
       '#testo_nuova' => $this->t('Vai alla modulistica del personale'),
       '#attached' => ['library' => ['entypa/annullamento', 'entypa/scrivania']],
       '#cache' => $cache,
     ];
+  }
+
+  /**
+   * L'anno scolastico in corso, nella forma breve «2026/27».
+   *
+   * Comincia il primo settembre.
+   */
+  private function annoScolastico(): string {
+    // Nel fuso orario del sito, come ogni altra data della Scrivania.
+    $adesso = time();
+    $anno = (int) $this->dateFormatter->format($adesso, 'custom', 'Y')
+      - ((int) $this->dateFormatter->format($adesso, 'custom', 'n') < 9 ? 1 : 0);
+    return sprintf('%d/%02d', $anno, ($anno + 1) % 100);
   }
 
 }

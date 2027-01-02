@@ -1198,6 +1198,7 @@ function entypa_theme() {
         'titolo' => '',
         'contatori' => NULL,
         'titolo_elenco' => '',
+        'nuova_in_piede' => FALSE,
         'vuoto' => '',
         'nuova' => NULL,
         'testo_nuova' => '',
@@ -1222,7 +1223,7 @@ function entypa_grapheion_riquadri() {
       'sezione' => 'per_me',
       'peso' => 40,
       'larghezza' => 'ampia',
-      'configurazione' => ['label' => 'Ferie e permessi'],
+      'configurazione' => ['label' => 'Ferie e permessi', 'label_display' => '0'],
     ],
   ];
 }
