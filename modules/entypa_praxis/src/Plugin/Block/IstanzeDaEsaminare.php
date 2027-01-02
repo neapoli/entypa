@@ -130,7 +130,8 @@ class IstanzeDaEsaminare extends BlockBase implements ContainerFactoryPluginInte
         'titolo' => $sorgente ? $sorgente->label() : $invio->getWebform()->label(),
         'nota' => $this->t('@chi · @data', [
           '@chi' => $autore ? $autore->getDisplayName() : $this->t('Utente non più presente'),
-          '@data' => $this->dateFormatter->format($invio->getCreatedTime(), 'custom', 'j F'),
+          '@data' => $this->dateFormatter->format($invio->getCreatedTime(), 'custom', 'j') . ' '
+            . mb_strtolower($this->dateFormatter->format($invio->getCreatedTime(), 'custom', 'F')),
         ]),
       ];
       if ((int) $annullamento === 1) {
@@ -146,7 +147,7 @@ class IstanzeDaEsaminare extends BlockBase implements ContainerFactoryPluginInte
       '#totale' => $totale,
       '#eccedenti' => max(0, $totale - count($voci)),
       '#tutte' => Url::fromRoute(self::GESTIONE),
-      '#testo_tutte' => $this->t('Apri la gestione delle istanze'),
+      '#testo_tutte' => $this->t('Tutte le istanze'),
       '#vuoto' => $this->t('Nessuna istanza da esaminare.'),
       '#attached' => ['library' => ['entypa/annullamento', 'entypa/scrivania']],
       '#cache' => $cache,
